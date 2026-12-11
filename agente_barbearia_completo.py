@@ -11,6 +11,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 
 AJUDANTE_GEMINI = "/home/hatch/workspace/custom-connectors/custom.gemini/bin/gemini.py"
 
@@ -28,19 +29,32 @@ def limpar_hora(hora):
     return hora
 
 def entender_frase(frase):
-    """Pede ao Gemini para entender a frase e devolve o JSON, ou None se falhar."""
-    resultado = subprocess.run(
-        [sys.executable, AJUDANTE_GEMINI, "extract-booking", "--text", frase],
-        capture_output=True, text=True, timeout=60,
-    )
-    texto = resultado.stdout.strip()
-    try:
-        dados = json.loads(texto)
-    except json.JSONDecodeError:
-        return None
-    if "error" in dados:
-        return None
-    return dados
+    """Pede ao Gemini para entender a frase e devolve o JSON, ou None se falhar.
+    Tenta até 3 vezes com a mesma frase, esperando um pouco entre as tentativas.
+    Não tenta de novo se a chave estiver inválida (erro 400 ou 401)."""
+    for tentativa in range(1, 4):
+        try:
+            resultado = subprocess.run(
+                [sys.executable, AJUDANTE_GEMINI, "extract-booking", "--text", frase],
+                capture_output=True, text=True, timeout=90,
+            )
+            texto = resultado.stdout.strip()
+            dados = json.loads(texto)
+        except Exception:
+            dados = None
+
+        if dados is not None and "error" not in dados:
+            return dados
+
+        # Erro 400 ou 401 é chave inválida: tentar de novo não ajuda
+        if isinstance(dados, dict) and dados.get("error") in (400, 401):
+            return None
+
+        if tentativa < 3:
+            print(f"Agente: a primeira tentativa falhou, tentando de novo ({tentativa}/3)...")
+            time.sleep(3)
+
+    return None
 
 def main():
     horarios_ocupados = ["09:30", "10:30"]
