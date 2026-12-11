@@ -8,10 +8,15 @@
 # O resto é Python: conferir horário, pedir o que falta, confirmar e guardar.
 
 import json
+import os
 import re
 import subprocess
 import sys
 import time
+
+# Arquivo onde os agendamentos ficam guardados, na mesma pasta deste programa
+# Assim eles não somem quando o programa fecha
+ARQUIVO_AGENDAMENTOS = os.path.join(os.path.dirname(__file__), "agendamentos.txt")
 
 AJUDANTE_GEMINI = "/home/hatch/workspace/custom-connectors/custom.gemini/bin/gemini.py"
 
@@ -27,6 +32,19 @@ def limpar_hora(hora):
     if achado:
         return f"{int(achado.group(1)):02d}:{achado.group(2)}"
     return hora
+
+def carregar_agendamentos():
+    """Lê o arquivo de agendamentos, se ele existir, e devolve a lista.
+    Se não existir, devolve uma lista vazia."""
+    if not os.path.exists(ARQUIVO_AGENDAMENTOS):
+        return []
+    with open(ARQUIVO_AGENDAMENTOS, "r", encoding="utf-8") as arquivo:
+        return [linha.strip() for linha in arquivo if linha.strip()]
+
+def salvar_agendamento(agendamento):
+    """Guarda um agendamento no final do arquivo, numa linha nova."""
+    with open(ARQUIVO_AGENDAMENTOS, "a", encoding="utf-8") as arquivo:
+        arquivo.write(agendamento + "\n")
 
 def entender_frase(frase):
     """Pede ao Gemini para entender a frase e devolve o JSON, ou None se falhar.
@@ -58,9 +76,16 @@ def entender_frase(frase):
 
 def main():
     horarios_ocupados = ["09:30", "10:30"]
-    agendamentos = []
+    # Carrega os agendamentos guardados no arquivo, se houver
+    agendamentos = carregar_agendamentos()
+    # Marca como ocupados os horários que já estão no arquivo
+    for agendamento in agendamentos:
+        hora_guardada = limpar_hora(agendamento)
+        if hora_guardada and hora_guardada not in horarios_ocupados:
+            horarios_ocupados.append(hora_guardada)
 
     print("Olá! Sou o secretário virtual da WMC'S Barbearia.")
+    print(f"Já tenho {len(agendamentos)} agendamento(s) guardado(s).")
     print("Pode escrever como você fala, por exemplo:")
     print("'Quero cortar o cabelo amanhã às 11:30, meu nome é Danilo'")
     print("Digite 'sair' para terminar.\n")
@@ -114,7 +139,10 @@ def main():
         print(f"Valor: R$ {preco},00 - Duração: {tempo}")
         print(f"Vamos confirmar pelo WhatsApp: {whatsapp}")
 
-        agendamentos.append(f"{dia} às {hora} - {nome} - {servico} - R$ {preco},00")
+        agendamento = f"{dia} às {hora} - {nome} - {servico} - R$ {preco},00"
+        agendamentos.append(agendamento)
+        # Guarda no arquivo, para não sumir quando o programa fechar
+        salvar_agendamento(agendamento)
 
         outro = input("\nAgente: quer agendar outro horário? (sim/nao) ").lower()
         if outro != "sim":
