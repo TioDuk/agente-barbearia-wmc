@@ -134,6 +134,12 @@ def main():
             break
 
         print("Agente: pensando...")
+        # Encaminhar para atendimento humano: reclamação, cancelamento ou pedido de falar com uma pessoa
+        texto_baixo = frase.lower()
+        if any(palavra in texto_baixo for palavra in ["reclam", "cancelar", "falar com", "falar com o barbeiro", "atendente", "humano", "pessoa"]):
+            print("\nAgente: entendi, vou passar você para o barbeiro no WhatsApp (34) 98427-0887.")
+            continue
+
         dados = entender_frase(frase)
 
         if dados is None:
