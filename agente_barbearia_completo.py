@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 import time
+from datetime import date
 
 # Arquivo onde os agendamentos ficam guardados, na mesma pasta deste programa
 # Assim eles não somem quando o programa fecha
@@ -32,6 +33,40 @@ def limpar_hora(hora):
     if achado:
         return f"{int(achado.group(1)):02d}:{achado.group(2)}"
     return hora
+
+def dia_e_segunda(dia):
+    """Diz se o dia é uma segunda-feira. Aceita "segunda" ou uma data DD/MM.
+    Às segundas a barbearia está fechada."""
+    if not dia:
+        return False
+    texto = str(dia).lower()
+    if "segunda" in texto:
+        return True
+    achado = re.search(r"(\d{1,2})/(\d{1,2})", texto)
+    if achado:
+        try:
+            data = date(2026, int(achado.group(2)), int(achado.group(1)))
+            return data.weekday() == 0
+        except ValueError:
+            return False
+    return False
+
+def dia_e_sabado(dia):
+    """Diz se o dia é um sábado. Aceita "sábado" ou uma data DD/MM.
+    Aos sábados a barbearia não trabalha com agendamento, só por ordem de chegada."""
+    if not dia:
+        return False
+    texto = str(dia).lower()
+    if "sábado" in texto or "sabado" in texto:
+        return True
+    achado = re.search(r"(\d{1,2})/(\d{1,2})", texto)
+    if achado:
+        try:
+            data = date(2026, int(achado.group(2)), int(achado.group(1)))
+            return data.weekday() == 5
+        except ValueError:
+            return False
+    return False
 
 def carregar_agendamentos():
     """Lê o arquivo de agendamentos, se ele existir, e devolve a lista.
@@ -124,6 +159,14 @@ def main():
             nome = input("Agente: qual é o seu nome? ")
         if not dia:
             dia = input("Agente: em que dia você quer agendar? (ex.: 18/12) ")
+        # Aos sábados não há agendamento, só por ordem de chegada
+        while dia_e_sabado(dia):
+            print("Agente: aos sábados não trabalhamos com agendamento, só por ordem de chegada.")
+            dia = input("Agente: escolha outro dia para agendar (ex.: 18/12) ")
+        # Às segundas a barbearia está fechada
+        while dia_e_segunda(dia):
+            print("Agente: às segundas-feiras a barbearia está fechada.")
+            dia = input("Agente: escolha outro dia para agendar (ex.: 18/12) ")
         if not hora:
             hora = limpar_hora(input("Agente: em que horário? (ex.: 11:30) "))
 
