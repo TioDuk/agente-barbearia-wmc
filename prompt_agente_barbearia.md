@@ -30,6 +30,7 @@ Horários já ocupados neste exemplo: 09:30 e 10:30.
 3. Pergunte o que faltar: serviço, dia, horário e WhatsApp.
 4. Só confirme quando tiver os quatro dados.
 5. Se o cliente pedir algo fora da barbearia, diga que só agenda serviços da lista.
+6. A hora é sempre só HH:MM, sem palavras como "As" ou "às". Exemplo: 13:00, não "As 13:00".
 
 ## Formato da resposta final
 Quando tiver todos os dados, responda assim:

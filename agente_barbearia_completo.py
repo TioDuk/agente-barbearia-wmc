@@ -8,6 +8,7 @@
 # O resto é Python: conferir horário, pedir o que falta, confirmar e guardar.
 
 import json
+import re
 import subprocess
 import sys
 
@@ -16,6 +17,15 @@ AJUDANTE_GEMINI = "/home/hatch/workspace/custom-connectors/custom.gemini/bin/gem
 SERVICOS = ["Corte de cabelo", "Barba", "Corte + barba", "Corte + sobrancelha", "Pezinho", "Sobrancelha", "Hidratação profunda", "Alisamento Americano"]
 PRECOS = [40, 30, 70, 45, 10, 10, 30, 45]
 DURACAO = ["45min", "30min", "1h", "45min", "15min", "15min", "30min", "30min"]
+
+def limpar_hora(hora):
+    """Tira palavras da hora e deixa só HH:MM. Exemplo: "As 13:00" vira "13:00"."""
+    if not hora:
+        return hora
+    achado = re.search(r"(\d{1,2}):(\d{2})", str(hora))
+    if achado:
+        return f"{int(achado.group(1)):02d}:{achado.group(2)}"
+    return hora
 
 def entender_frase(frase):
     """Pede ao Gemini para entender a frase e devolve o JSON, ou None se falhar."""
@@ -58,7 +68,7 @@ def main():
 
         servico = dados.get("servico")
         dia = dados.get("dia")
-        hora = dados.get("hora")
+        hora = limpar_hora(dados.get("hora"))
         nome = dados.get("nome")
 
         if servico not in SERVICOS:
@@ -76,11 +86,11 @@ def main():
         if not dia:
             dia = input("Agente: em que dia você quer agendar? (ex.: 18/12) ")
         if not hora:
-            hora = input("Agente: em que horário? (ex.: 11:30) ")
+            hora = limpar_hora(input("Agente: em que horário? (ex.: 11:30) "))
 
         while hora in horarios_ocupados:
             print(f"Agente: o horário {hora} já está ocupado. Escolha outro.")
-            hora = input("Agente: em que horário? (ex.: 11:30) ")
+            hora = limpar_hora(input("Agente: em que horário? (ex.: 11:30) "))
 
         horarios_ocupados.append(hora)
         whatsapp = input("Agente: qual é o seu WhatsApp para confirmar? ")
